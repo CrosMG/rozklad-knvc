@@ -83,14 +83,14 @@
   nav.days a.is-today span { color: inherit; opacity: .85; }
   nav.days a.is-empty { opacity: .55; }
 
-  main { padding: 4px 0 32px; }
+  main.wrap { padding-top: 4px; padding-bottom: 8px; }
   .day { margin-top: 22px; }
   .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
   .day h2 { font: 700 20px/1.2 "Unbounded", "Commissioner", sans-serif; margin: 0; }
   .day h2 small { display: block; font: 500 15px/1.3 "Commissioner", sans-serif; color: var(--on-bg-muted); margin-top: 3px; }
   .count { font-size: 14px; font-weight: 500; color: var(--on-bg-muted); white-space: nowrap; }
-  .day.is-today h2::after {
-    content: "сьогодні"; display: inline-block; vertical-align: middle; margin-left: 8px;
+  .today-pill {
+    display: inline-block; vertical-align: 3px; margin-left: 8px;
     font: 600 12px/1 "Commissioner", sans-serif; background: var(--accent); color: var(--accent-ink);
     padding: 5px 9px; border-radius: 999px;
   }
@@ -112,8 +112,8 @@
   }
   .info { padding: 10px 12px 10px 14px; min-width: 0; }
   .group { font-weight: 700; font-size: 18px; line-height: 1.25; }
-  .subject { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; line-height: 1.3; }
-  .subject .gnum { flex: none; margin-top: -1px; }
+  .subject { margin-top: 3px; line-height: 1.3; }
+  .group .gnum { margin-right: 8px; vertical-align: 2px; }
   .sname { min-width: 0; overflow-wrap: anywhere; }
   .gnum {
     display: inline-grid; place-items: center; min-width: 28px; height: 22px; padding: 0 6px;
@@ -128,8 +128,13 @@
   }
   .time b { font-size: 16px; font-weight: 700; }
   .time span { font-size: 13px; color: var(--muted); }
+  .day.is-today ol.lessons, .day.is-today .empty-day { box-shadow: 0 0 0 3px var(--accent); }
   li.is-now { background: var(--accent-soft); }
-  li.is-now::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+  li.is-now .num { background: var(--accent); color: var(--accent-ink); border-right-color: var(--accent); }
+  li.is-now .subject::after {
+    content: "іде зараз"; display: inline-block; margin-left: 8px; vertical-align: 1px;
+    font-size: 12px; font-weight: 700; color: var(--accent);
+  }
   li.is-now .time { background: var(--accent); color: var(--accent-ink); }
   li.is-now .time span { color: inherit; opacity: .85; }
   .empty-day { background: var(--surface); color: var(--muted); border-radius: var(--radius); padding: 16px; margin: 0; }
@@ -142,7 +147,8 @@
     min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px;
     background: var(--accent); color: var(--accent-ink); cursor: pointer;
   }
-  footer { color: var(--on-bg-muted); font-size: 14px; padding: 8px 0 28px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  footer.wrap { padding-top: 28px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px); }
+  footer { color: var(--on-bg-muted); font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   footer button { min-height: 40px; padding: 0 14px; font-size: 14px; background: var(--surface); color: var(--accent); }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
@@ -334,15 +340,15 @@ function render() {
           <li${d === today && isNow(l.lesson) ? ' class="is-now"' : ""}>
             <span class="num" aria-label="Урок ${esc(l.lesson)}">${esc(l.lesson)}</span>
             <div class="info">
-              <div class="group">${l.group ? esc(GROUPS[l.group] || "Група " + l.group) : esc(l.subject)}</div>
-              ${l.group ? `<div class="subject">${GROUPS[l.group] ? `<span class="gnum" aria-label="група ${esc(l.group)}">${esc(l.group)}</span>` : ""}<span class="sname">${esc(l.subject)}</span></div>` : ""}
+              <div class="group">${l.group && GROUPS[l.group] ? `<span class="gnum" aria-label="група ${esc(l.group)}">${esc(l.group)}</span>` : ""}${l.group ? esc(GROUPS[l.group] || "Група " + l.group) : esc(l.subject)}</div>
+              ${l.group ? `<div class="subject">${esc(l.subject)}</div>` : ""}
             </div>
             ${BELLS[l.lesson] ? `<div class="time" aria-label="з ${BELLS[l.lesson][0]} до ${BELLS[l.lesson][1]}"><b>${BELLS[l.lesson][0]}</b><span>${BELLS[l.lesson][1]}</span></div>` : "<span></span>"}
           </li>`).join("")}</ol>`
       : `<p class="empty-day">Уроків немає</p>`;
     return `<section class="day${d === today ? " is-today" : ""}" id="d-${d}">
       <div class="day-head">
-        <h2>${weekday(d)}<small>${dayMonth(d)}</small></h2>
+        <h2>${weekday(d)}${d === today ? '<span class="today-pill">сьогодні</span>' : ""}<small>${dayMonth(d)}</small></h2>
         ${list.length ? `<span class="count">${list.length} ${plural(list.length)}</span>` : ""}
       </div>${body}</section>`;
   }).join("");

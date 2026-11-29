@@ -111,7 +111,13 @@
     border-right: 1px solid var(--line);
   }
   .info { padding: 10px 12px 10px 14px; min-width: 0; }
-  .group { font-weight: 700; font-size: 18px; }
+  .group { font-weight: 700; font-size: 18px; line-height: 1.25; }
+  .subject { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .gnum {
+    display: inline-grid; place-items: center; min-width: 28px; height: 22px; padding: 0 6px;
+    border-radius: 7px; border: 1.5px solid var(--accent); color: var(--accent);
+    font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  }
   .subject { color: var(--muted); font-size: 16px; }
   .time {
     display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
@@ -177,6 +183,18 @@ const BELLS = {
   "6": ["13:15", "14:00"],
   "7": ["14:10", "14:55"],
   "8": ["15:05", "15:50"],
+};
+
+// Назви груп: номер → абревіатура
+const GROUPS = {
+  "1": "ПрМ 1/9-25", "2": "ПрМ 1/9-26", "3": "ПрМ 1/9-24", "4": "ФФ 1/9-25",
+  "5": "ФО 1/9-24", "6": "ФФ 1/9-24", "7": "ФФ 1/9-26", "8": "ФО 1/9-25",
+  "9": "КрЗ 2/9-23", "11": "КхК 1/9-24", "14": "КхК 1/9-26", "15": "КхК 1/9-25",
+  "16": "КхК 2/9-26", "17": "КхК 2/9-25", "18": "КхК 2/9-24", "19": "КхМРО 2/11-26",
+  "21": "КхМРО 2/11-25", "22": "ПрМ 2/9-25", "23": "ПрМ 2/9-26", "24": "ПрМ 2/9-24",
+  "26": "ПрВ 2/11-25", "27": "ПрВ 2/11-26", "28": "МПО 2/9-26", "29": "МПО 2/9-25",
+  "30": "КрЗ 2/9-24", "31": "ПрМ 3/9-25", "32": "ПрМ 3/9-24", "33": "ІТ-26",
+  "34": "ПК-25", "35": "ПК-26", "36": "ХТ-25", "37": "ХТ-26",
 };
 
 // Рядки, які не потрапляють у список (перевіряється початок назви)
@@ -312,8 +330,8 @@ function render() {
           <li${d === today && isNow(l.lesson) ? ' class="is-now"' : ""}>
             <span class="num" aria-label="Урок ${esc(l.lesson)}">${esc(l.lesson)}</span>
             <div class="info">
-              <div class="group">${l.group ? "Група " + esc(l.group) : esc(l.subject)}</div>
-              ${l.group && l.subject ? `<div class="subject">${esc(l.subject)}</div>` : ""}
+              <div class="group">${l.group ? esc(GROUPS[l.group] || "Група " + l.group) : esc(l.subject)}</div>
+              ${l.group ? `<div class="subject">${GROUPS[l.group] ? `<span class="gnum" aria-label="група ${esc(l.group)}">${esc(l.group)}</span>` : ""}${esc(l.subject)}</div>` : ""}
             </div>
             ${BELLS[l.lesson] ? `<div class="time" aria-label="з ${BELLS[l.lesson][0]} до ${BELLS[l.lesson][1]}"><b>${BELLS[l.lesson][0]}</b><span>${BELLS[l.lesson][1]}</span></div>` : "<span></span>"}
           </li>`).join("")}</ol>`

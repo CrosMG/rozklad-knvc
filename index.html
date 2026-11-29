@@ -250,7 +250,9 @@ function buildData(rows) {
     const d = parseDate(clean(rows[dateIdx][c]));
     if (d) cur = d;
     if (lesson === "" || !cur) continue;
-    cols.push({ c, lesson, date: cur });
+    // предмет може стояти в сусідній колонці без номера уроку
+    const sub = c + 1 < width && clean(rows[lessonIdx][c + 1]) === "" ? c + 1 : null;
+    cols.push({ c, sub, lesson, date: cur });
   }
   const days = [...new Set(cols.map((x) => x.date))];
 
@@ -260,7 +262,7 @@ function buildData(rows) {
     if (!name || SKIP_NAMES.some((re) => re.test(name))) continue;
     const list = teachers.get(name) || [];
     for (const col of cols) {
-      const v = clean(rows[r][col.c]);
+      const v = [rows[r][col.c], col.sub ? rows[r][col.sub] : ""].map(clean).filter(Boolean).join(" ");
       if (!v) continue;
       const m = v.match(/^(\d+)\s*(.*)$/);
       list.push({ date: col.date, lesson: col.lesson, group: m ? m[1] : "", subject: m ? m[2] : v });

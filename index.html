@@ -129,6 +129,12 @@
   .time b { font-size: 16px; font-weight: 700; }
   .time span { font-size: 13px; color: var(--muted); }
   .day.is-today ol.lessons, .day.is-today .empty-day { box-shadow: 0 0 0 3px var(--accent); }
+  ol.lessons li.is-free { min-height: 50px; }
+  li.is-free .num { font-size: 18px; color: var(--muted); opacity: .6; }
+  li.is-free .dash { color: var(--muted); font-size: 20px; opacity: .7; }
+  li.is-free .time { background: transparent; opacity: .55; padding-top: 4px; padding-bottom: 4px; }
+  li.is-free .time b { font-weight: 500; font-size: 14px; }
+  li.is-free .time span { font-size: 12px; }
   li.is-now { background: var(--accent-soft); }
   li.is-now .num { background: var(--accent); color: var(--accent-ink); border-right-color: var(--accent); }
   li.is-now .subject::after {
@@ -276,7 +282,12 @@ function buildData(rows) {
     teachers.set(name, list);
   }
   const weekTitle = (rows[0] || []).map(clean).find(Boolean) || "";
-  return { days, teachers, weekTitle };
+  const slots = {};
+  for (const col of cols) {
+    const arr = (slots[col.date] ||= []);
+    if (!arr.includes(col.lesson)) arr.push(col.lesson);
+  }
+  return { days, teachers, weekTitle, slots };
 }
 
 const toDate = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -334,17 +345,14 @@ function render() {
   }
 
   main.innerHTML = DATA.days.map((d) => {
-    const list = lessons.filter((l) => l.date === d).sort((a, b) => Number(a.lesson) - Number(b.lesson));
+    const list = lessons.filter((l) => l.date === d);
+    const slots = DATA.slots[d] || ["0", "1", "2", "3", "4", "5", "6", "7", "8"];
+    const rows = slots.map((n) => {
+      const items = list.filter((l) => l.lesson === n);
+      return items.length ? items.map((l) => lessonRow(l, d === today)).join("") : freeRow(n);
+    }).join("");
     const body = list.length
-      ? `<ol class="lessons">${list.map((l) => `
-          <li${d === today && isNow(l.lesson) ? ' class="is-now"' : ""}>
-            <span class="num" aria-label="Урок ${esc(l.lesson)}">${esc(l.lesson)}</span>
-            <div class="info">
-              <div class="group">${l.group && GROUPS[l.group] ? `<span class="gnum" aria-label="група ${esc(l.group)}">${esc(l.group)}</span>` : ""}${l.group ? esc(GROUPS[l.group] || "Група " + l.group) : esc(l.subject)}</div>
-              ${l.group ? `<div class="subject">${esc(l.subject)}</div>` : ""}
-            </div>
-            ${BELLS[l.lesson] ? `<div class="time" aria-label="з ${BELLS[l.lesson][0]} до ${BELLS[l.lesson][1]}"><b>${BELLS[l.lesson][0]}</b><span>${BELLS[l.lesson][1]}</span></div>` : "<span></span>"}
-          </li>`).join("")}</ol>`
+      ? `<ol class="lessons">${rows}</ol>`
       : `<p class="empty-day">Уроків немає</p>`;
     return `<section class="day${d === today ? " is-today" : ""}" id="d-${d}">
       <div class="day-head">
@@ -357,6 +365,32 @@ function render() {
     requestAnimationFrame(() => document.getElementById("d-" + today)?.scrollIntoView({ block: "start" }));
   }
   firstRender = false;
+}
+
+function timeBadge(n) {
+  const b = BELLS[n];
+  return b ? `<div class="time" aria-label="з ${b[0]} до ${b[1]}"><b>${b[0]}</b><span>${b[1]}</span></div>` : "<span></span>";
+}
+function lessonRow(l, isToday) {
+  const gnum = l.group && GROUPS[l.group] ? `<span class="gnum" aria-label="група ${esc(l.group)}">${esc(l.group)}</span>` : "";
+  const gname = l.group ? esc(GROUPS[l.group] || "Група " + l.group) : esc(l.subject);
+  return `
+          <li${isToday && isNow(l.lesson) ? ' class="is-now"' : ""}>
+            <span class="num" aria-label="Урок ${esc(l.lesson)}">${esc(l.lesson)}</span>
+            <div class="info">
+              <div class="group">${gnum}${gname}</div>
+              ${l.group ? `<div class="subject">${esc(l.subject)}</div>` : ""}
+            </div>
+            ${timeBadge(l.lesson)}
+          </li>`;
+}
+function freeRow(n) {
+  return `
+          <li class="is-free">
+            <span class="num" aria-label="Урок ${esc(n)}">${esc(n)}</span>
+            <div class="info"><span class="dash" aria-label="немає уроку">—</span></div>
+            ${timeBadge(n)}
+          </li>`;
 }
 
 function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }

@@ -1,33 +1,32 @@
 name: Оновлення розкладу
 
+# Робот працює «естафетою»: один запуск стежить за таблицею ~5,5 години,
+# а перед завершенням сам запускає наступний. Планувальник GitHub не потрібен.
 on:
+  workflow_dispatch:          # перший запуск / перезапуск — кнопка «Run workflow»
   schedule:
-    # кожні 15 хв, пн–сб, приблизно з 6:00 до 20:00 за Києвом
-    - cron: "7,22,37,52 4-17 * * 1-6"
-  workflow_dispatch:        # кнопка «Run workflow» для ручного запуску
-  push:
-    paths: [source.txt]     # одразу після зміни посилання
+    - cron: "17 4 * * 1-6"    # запасний старт, якщо естафета колись обірветься
 
 permissions:
   contents: write
   pages: write
+  actions: write
 
 concurrency:
   group: rozklad
   cancel-in-progress: false
 
 jobs:
-  update:
+  watch:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
-      - name: Встановити openpyxl
-        run: pip install --quiet openpyxl
-
-      - name: Завантажити розклад з Google
+      - name: Підготовка
         run: |
-          python3 - <<'PY'
+          pip install --quiet openpyxl
+          cat > /tmp/fetch.py <<'PY'
           import csv, io, re, sys, pathlib, urllib.request, datetime
 
           def get(url):
@@ -90,17 +89,41 @@ jobs:
 
           PY
 
-      - name: Зберегти зміни
+      - name: Стежити за розкладом (пн–сб, 6:00–20:00 за Києвом)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898588+github-actions[bot]@users.noreply.github.com"
-          git add rozklad.csv
-          if git diff --cached --quiet; then
-            echo "Розклад не змінився"
-            exit 0
-          fi
-          git commit -m "Оновлено розклад"
-          git push
-          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+          START=$(date +%s)
+          LIMIT=$((330 * 60))   # ~5,5 години на один запуск
+          PAUSE=600             # перевірка кожні 10 хвилин
+          while true; do
+            DOW=$(TZ=Europe/Kyiv date +%u)
+            HOUR=$((10#$(TZ=Europe/Kyiv date +%H)))
+            if [ "$DOW" -le 6 ] && [ "$HOUR" -ge 6 ] && [ "$HOUR" -lt 20 ]; then
+              echo "=== Перевірка $(TZ=Europe/Kyiv date '+%d.%m %H:%M') ==="
+              git fetch -q origin main && git reset -q --hard origin/main
+              if python3 /tmp/fetch.py; then
+                git add rozklad.csv
+                if git diff --cached --quiet; then
+                  echo "Розклад не змінився"
+                elif git commit -q -m "Оновлено розклад" && git push -q; then
+                  echo "Розклад оновлено"
+                  gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" > /dev/null || true
+                else
+                  echo "Не вдалося зберегти, спробую наступного разу"
+                fi
+              else
+                echo "Не вдалося завантажити таблицю, спробую наступного разу"
+              fi
+            fi
+            [ $(( $(date +%s) - START + PAUSE )) -ge $LIMIT ] && break
+            sleep $PAUSE
+          done
+
+      - name: Передати естафету наступному запуску
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-schedule.yml --ref main

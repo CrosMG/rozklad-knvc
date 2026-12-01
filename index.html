@@ -4,6 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#A080D1">
+<!-- Google Analytics: замініть G-XXXXXXXXXX на свій ідентифікатор потоку -->
+<script>
+  const GA_ID = "G-RBGRQXKCNY";
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  if (/^G-[A-Z0-9]+$/.test(GA_ID) && GA_ID !== "G-XXXXXXXXXX") {
+    const ga = document.createElement("script");
+    ga.async = true;
+    ga.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+    document.head.appendChild(ga);
+    gtag("js", new Date());
+    gtag("config", GA_ID);
+  }
+</script>
 <title>Розклад викладачів</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -430,6 +444,7 @@ async function load() {
 $("teacher").addEventListener("change", (e) => {
   const v = e.target.value;
   safeSet("teacher", v);
+  if (v) gtag("event", "select_teacher", { teacher: v });
   history.replaceState(null, "", v ? "#" + encodeURIComponent(v) : location.pathname);
   firstRender = true;
   render();
